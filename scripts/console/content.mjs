@@ -1,61 +1,78 @@
 // Everything the profile README says lives here.
-// Edit this file, then run: node scripts/console/render.mjs
+// Edit this file; the GitHub Action re-renders README.md and the SVGs.
 
 export const profile = {
-  name: 'MATHEUS ALTRÃO',
-  user: 'MatheusAltrao',
-  prompt: [
-    'full stack & ai engineer · agentic ai · rag · mcp',
-    '5 years shipping web · payments & web performance',
-    'measure before you believe: ai that works outside the demo',
-  ],
-  alt: 'Matheus Altrão. Full stack & AI engineer: agentic AI, RAG, MCP. 5 years shipping web, focused on payments and web performance.',
+  name: 'Matheus Altrão',
+  kicker: 'Três Lagoas, Brazil. Five years shipping production web.',
+  role: 'Full stack & AI engineer.',
+  pitch: 'I build payment checkouts that convert, and the AI tooling engineers use every day. Measure before you believe.',
+  gauge: { value: 85, suffix: '%+', label: 'checkout conversion' },
 };
 
 export const links = [
-  { label: 'LinkedIn', sub: 'in/matheus-altrao', href: 'https://www.linkedin.com/in/matheus-altrao/' },
+  { label: 'LinkedIn', sub: 'matheus-altrao', href: 'https://www.linkedin.com/in/matheus-altrao/' },
   { label: 'Website', sub: 'matheusaltrao.com', href: 'https://matheusaltrao.com' },
-  { label: 'Email', sub: 'matheusaltrao2@gmail.com', href: 'mailto:matheusaltrao2@gmail.com' },
-  { label: 'Repos', sub: 'github.com/MatheusAltrao', href: 'https://github.com/MatheusAltrao?tab=repositories' },
+  { label: 'Email', sub: 'Say hi', href: 'mailto:matheusaltrao2@gmail.com' },
+  { label: 'Repositories', sub: 'Code and experiments', href: 'https://github.com/MatheusAltrao?tab=repositories' },
 ];
 
-export const ai = {
-  title: 'ai/engineering',
-  meta: 'rag · mcp · agents',
-  lead: 'AI applied to engineering, held to the same bar as production code: golden sets, LLM as judge, numbers and trade-offs.',
-  terminal: [
-    { cmd: '$ eval --golden-set eng-docs --judge llm', note: '# 4,686 engineering docs' },
-    { out: 'bm25: 92% · hybrid: 84%  -> shipped bm25 behind MCP', ok: true },
-    { cmd: '$ claude --mcp eng-rag "how do we retry a refused card?"', note: '# any repo' },
-  ],
-  bullets: [
-    'RAG in Python exposed as an MCP server, queried by Claude Code from any repository',
-    'Multi-agent orchestration: back-end, front-end, security, test and browser subagents,',
-    '  skills, hooks and model routing by cost and risk',
-    'Agent & MCP security: scopes, prompt injection, tool poisoning, PII redaction in logs',
+export const metrics = {
+  title: 'Numbers I can defend',
+  sub: 'Measured in production, not in a demo.',
+  items: [
+    { value: '−46%', label: 'Mobile LCP', desc: 'Payments checkout on Next.js 16, React 19 and a BFF with oRPC.' },
+    { value: '85%+', label: 'Checkout conversion', desc: 'A/B tests end to end, Pix installments to save refused cards.' },
+    { value: '−90%', label: 'Translation cost', desc: 'AI translation for a platform in Portuguese, English and Spanish.' },
+    { value: '130 ms', label: 'Faster per request', desc: 'International contract API serving 127 countries.' },
   ],
 };
 
-export const impact = [
-  { title: '-46% mobile LCP on a payments checkout', desc: 'Next.js 16, React 19, Turborepo and a BFF with oRPC, with LCP and CLS elements tracked in Clarity.' },
-  { title: 'Checkout conversion above 85%', desc: 'A/B tests end to end, Pix installments to recover refused cards, OXXO reminders, exit-intent coupon.' },
-  { title: '-90% cost on external translation services', desc: 'AI translation for a platform in PT, EN and ES, plus dynamic sitemaps and JSON-LD for SEO.' },
-  { title: '~130 ms faster per request, 127 countries', desc: 'International contract API, Sentry sized for the free tier, payment attempts tracked by method.' },
-];
+export const ai = {
+  title: 'AI that works outside the demo',
+  points: [
+    'RAG in Python served as an MCP server, queried by Claude Code from any repository.',
+    'Multi-agent orchestration: subagents for back-end, front-end, security, tests and browser, routed to a model by cost and risk.',
+    'Agent and MCP security: scopes, prompt injection, tool poisoning and PII redaction in logs.',
+  ],
+  chart: {
+    title: 'Retrieval accuracy on a golden set',
+    note: '4,686 engineering docs, judged by an LLM. The simpler one won and shipped.',
+    bars: [
+      { label: 'BM25', value: 92, win: true },
+      { label: 'Hybrid search', value: 84 },
+    ],
+  },
+};
 
-export const experience = [
-  { when: '2025 → now', role: 'Senior Full Stack Developer', org: 'Cakto', desc: 'Checkout, payments (Cielo, EBANX, PayPal, Pagaleve), observability, AI tooling. Top squad delivery S23–S28.' },
-  { when: '2025', role: 'Head of Front-End', org: 'Play55', desc: 'Architecture, code review, mentoring. Gamified products in Vue/Nuxt, Core Web Vitals, Turnstile.' },
-  { when: '2024 → 25', role: 'Front-end Developer', org: 'CASACOR', desc: 'Next.js with CSR/SSR/SSG/ISR, next-intl in 3 languages, 30% faster professional search.' },
-  { when: '2024 → 25', role: 'React & Next.js Instructor', org: 'Full Stack Club', desc: '100+ students mentored; Node/Express student system that cut manual errors by 95%.' },
-  { when: '2022 → 24', role: 'Full Stack / UI', org: 'Freelance', desc: 'Next.js, Firebase, Supabase, Stripe/Kiwify webhooks; dashboards designed in Figma.' },
-];
+// start/end as YYYY-MM; end null means "now". lane 0 is the main line.
+export const experience = {
+  title: 'Where I have worked',
+  from: '2022-01',
+  to: '2027-01',
+  now: '2026-12',
+  roles: [
+    { org: 'Freelance', role: 'Web developer', start: '2022-01', end: '2023-03', lane: 0 },
+    { org: 'YOUDevelop', role: 'Full stack developer', start: '2023-03', end: '2024-07', lane: 0 },
+    { org: 'Abix', role: 'UI designer', start: '2024-01', end: '2024-04', lane: 1 },
+    { org: 'Full Stack Club', role: 'React & Next.js instructor', start: '2024-06', end: '2025-02', lane: 1 },
+    { org: 'CASACOR', role: 'Front-end developer', start: '2024-10', end: '2025-06', lane: 0 },
+    { org: 'Play55', role: 'Head of front-end', start: '2025-05', end: '2025-10', lane: 1 },
+    { org: 'Cakto', role: 'Senior full stack developer', start: '2025-10', end: null, lane: 0 },
+  ],
+  highlights: [
+    { org: 'Cakto', text: 'Checkout, payments with Cielo, EBANX, PayPal and Pagaleve, observability and AI tooling. Top squad delivery in every sprint from S23 to S28.' },
+    { org: 'Play55', text: 'Led front-end architecture, code review and mentoring. Gamified products in Vue and Nuxt.' },
+    { org: 'CASACOR', text: 'Next.js with CSR, SSR, SSG and ISR per page, three languages, 30% faster professional search.' },
+    { org: 'Full Stack Club', text: 'Mentored 100+ students; built the student system that cut manual errors by 95%.' },
+  ],
+};
 
 export const stack = [
-  { k: 'front', v: 'TypeScript · React · Next.js · Vue · Nuxt · Tailwind · TanStack Query · Zustand · Pinia' },
-  { k: 'back', v: 'Python · Django · Node.js · Express · oRPC · Prisma · Drizzle · Supabase · Firebase' },
-  { k: 'ai', v: 'Claude Code · MCP · RAG · BM25 · multi-agent · evals with golden sets' },
-  { k: 'payments', v: 'Cielo · EBANX · PayPal · Pagaleve · Stripe · Pix · OXXO · multi-currency' },
-  { k: 'quality', v: 'Jest · React Testing Library · Sentry · Clarity · Core Web Vitals · A/B tests' },
-  { k: 'edu', v: 'IFMS (IT tech + Systems Analysis) · postgrad Front-end Engineering @ FIAP' },
+  { group: 'Front-end', items: ['TypeScript', 'React', 'Next.js', 'Vue', 'Nuxt', 'Tailwind', 'TanStack Query', 'Zustand', 'Pinia'] },
+  { group: 'Back-end', items: ['Python', 'Django', 'Node.js', 'Express', 'oRPC', 'Prisma', 'Drizzle', 'Supabase', 'Firebase'] },
+  { group: 'AI', items: ['Claude Code', 'MCP', 'RAG', 'BM25', 'Subagents', 'Evals'] },
+  { group: 'Payments', items: ['Cielo', 'EBANX', 'PayPal', 'Pagaleve', 'Stripe', 'Pix', 'OXXO'] },
+  { group: 'Quality', items: ['Jest', 'Testing Library', 'Sentry', 'Clarity', 'Core Web Vitals'] },
 ];
+
+export const footer = 'Studied IT at IFMS and Front-end Engineering at FIAP. Happy to talk payments, performance and agents.';
