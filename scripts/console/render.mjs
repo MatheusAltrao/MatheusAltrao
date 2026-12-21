@@ -1,196 +1,207 @@
 // Renders README.md and assets/console/*.svg from content.mjs.
 // Usage: node scripts/console/render.mjs
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { profile, links, ai, impact, experience, stack } from './content.mjs';
+import { profile, links, metrics, ai, experience, stack, footer } from './content.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = join(root, 'assets', 'console');
+rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const W = 1000;
 const C = {
-  bg: '#0d1117', panel: '#161b22', border: '#30363d', text: '#e6edf3', muted: '#8b949e',
-  green: '#3fb950', purple: '#bc8cff', blue: '#79c0ff', orange: '#f0883e', dim: '#21262d',
+  ink: '#12133a', card: '#1b1d52', line: '#2c2f6e', text: '#f1f2ff', muted: '#a4a8dc',
+  coral: '#ff6b57', mint: '#6ee7c3', track: '#2a2d68',
 };
-const FONT = `ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace`;
+const SANS = `-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,'DejaVu Sans',sans-serif`;
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const t = (x, y, s, { size = 14, fill = C.text, weight = 400, anchor = 'start' } = {}) =>
-  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}"${weight !== 400 ? ` font-weight="${weight}"` : ''}${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''}>${s}</text>`;
-const span = (s, fill, weight = 400) => `<tspan fill="${fill}"${weight !== 400 ? ` font-weight="${weight}"` : ''}>${esc(s)}</tspan>`;
+const text = (x, y, s, { size = 15, fill = C.text, weight = 400, anchor = 'start', ls = 0 } = {}) =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}"${weight !== 400 ? ` font-weight="${weight}"` : ''}${anchor !== 'start' ? ` text-anchor="${anchor}"` : ''}${ls ? ` letter-spacing="${ls}"` : ''}>${esc(s)}</text>`;
 
-function wrap(str, max) {
-  const words = str.split(' ');
+// rough width of sans text; errs wide so lines never overflow
+const width = (s, size, weight = 400) => s.length * size * (weight >= 700 ? 0.62 : 0.57);
+function wrap(str, maxW, size, weight) {
   const lines = [];
   let cur = '';
-  for (const w of words) {
-    if ((cur + ' ' + w).trim().length > max) { lines.push(cur); cur = w; } else cur = (cur + ' ' + w).trim();
+  for (const w of str.split(' ')) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (width(next, size, weight) > maxW && cur) { lines.push(cur); cur = w; } else cur = next;
   }
   if (cur) lines.push(cur);
   return lines;
 }
-
-const svg = (h, body, { top = false, bottom = false } = {}) => {
-  const frame = [
-    `<line x1="0.5" y1="0" x2="0.5" y2="${h}" stroke="${C.border}"/>`,
-    `<line x1="${W - 0.5}" y1="0" x2="${W - 0.5}" y2="${h}" stroke="${C.border}"/>`,
-    top ? `<line x1="0" y1="0.5" x2="${W}" y2="0.5" stroke="${C.border}"/>` : '',
-    bottom ? `<line x1="0" y1="${h - 0.5}" x2="${W}" y2="${h - 0.5}" stroke="${C.border}"/>` : '',
-  ].join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" font-family="${FONT}">
-<style>.blink{animation:b 1.1s steps(1) infinite}@keyframes b{50%{opacity:0}}</style>
-<rect width="${W}" height="${h}" fill="${C.bg}"/>${body}${frame}</svg>\n`;
+const para = (x, y, str, maxW, { size = 15, lh = 1.45, ...o } = {}) => {
+  const lines = wrap(str, maxW, size, o.weight);
+  return { svg: lines.map((l, i) => text(x, y + i * size * lh, l, { size, ...o })).join(''), h: lines.length * size * lh };
 };
+
+const doc = (w, h, body, extra = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${SANS}">${extra}${body}</svg>\n`;
+const card = (x, y, w, h, fill = C.ink) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="${fill}"/>`;
 
 const files = {};
 
-// header ----------------------------------------------------------------
+// hero: name and pitch on the left, conversion gauge on the right ----------
 {
-  // faint "rain" of hex digits in the background, deterministic
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  let rain = '';
-  for (let i = 0; i < 70; i++) {
-    const x = Math.floor(rnd() * 380) + 600, y = Math.floor(rnd() * 200) + 20;
-    rain += `<text x="${x}" y="${y}">${'0123456789abcdef'[Math.floor(rnd() * 16)]}</text>`;
+  const h = 330;
+  let b = card(0, 0, W, h);
+  b += `<circle cx="${W - 40}" cy="-40" r="230" fill="${C.card}" opacity="0.55"/>`;
+  b += text(56, 72, profile.kicker, { size: 15, fill: C.muted });
+  b += text(52, 142, profile.name, { size: 62, weight: 800, ls: -1.5 });
+  b += text(56, 190, profile.role, { size: 24, weight: 700, fill: C.coral });
+  b += para(56, 228, profile.pitch, 560, { size: 17, fill: C.muted, lh: 1.5 }).svg;
+
+  // 270-degree gauge
+  const cx = 815, cy = 172, r = 104, sw = 18, sweep = 270;
+  const arcLen = 2 * Math.PI * r * (sweep / 360);
+  const val = arcLen * (profile.gauge.value / 100);
+  const rot = 135; // start bottom-left
+  const circle = (stroke, dash, extra = '') =>
+    `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${stroke}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${dash}" transform="rotate(${rot} ${cx} ${cy})"${extra}/>`;
+  b += circle(C.track, `${arcLen.toFixed(1)} 9999`);
+  b += circle(C.coral, `${val.toFixed(1)} 9999`, ` class="fill-arc"`);
+  b += text(cx, cy + 12, `${profile.gauge.value}${profile.gauge.suffix}`, { size: 50, weight: 800, anchor: 'middle', ls: -1 });
+  b += text(cx, cy + 40, profile.gauge.label, { size: 14, fill: C.muted, anchor: 'middle' });
+  const style = `<style>.fill-arc{animation:fill 1.6s cubic-bezier(.2,.8,.2,1) both}@keyframes fill{from{stroke-dasharray:0 9999}}@media (prefers-reduced-motion:reduce){.fill-arc{animation:none}}</style>`;
+  files['hero.svg'] = doc(W, h, b, style);
+}
+
+// links: four pills, each its own image so each can be a link ------------
+links.forEach((l) => {
+  const w = 250, h = 84;
+  const arrow = `<path d="M${w - 48} 50 l12 -12 M${w - 46} 38 h10 v10" stroke="${C.coral}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  files[`link-${l.label.toLowerCase()}.svg`] = doc(w, h,
+    `<rect x="6" y="10" width="${w - 12}" height="${h - 20}" rx="32" fill="${C.ink}"/>` +
+    text(34, 40, l.label, { size: 17, weight: 700 }) +
+    text(34, 60, l.sub, { size: 13, fill: C.muted }) + arrow);
+});
+
+// section heading used above each block -------------------------------------
+const heading = (title, sub = '') => doc(W, sub ? 92 : 70,
+  text(8, 46, title, { size: 30, weight: 800, fill: '#7b7fd6', ls: -0.6 }) +
+  (sub ? text(8, 76, sub, { size: 15, fill: '#8a8fc7' }) : ''));
+
+// metrics -------------------------------------------------------------------
+{
+  files['h-metrics.svg'] = heading(metrics.title, metrics.sub);
+  const gap = 16, tw = (W - gap * 3) / 4, h = 220;
+  let b = '';
+  metrics.items.forEach((m, i) => {
+    const x = i * (tw + gap);
+    b += card(x, 0, tw, h);
+    b += text(x + 24, 72, m.value, { size: 44, weight: 800, fill: i % 2 ? C.mint : C.coral, ls: -1 });
+    b += text(x + 24, 108, m.label, { size: 16, weight: 700 });
+    b += para(x + 24, 138, m.desc, tw - 48, { size: 13.5, fill: C.muted }).svg;
+  });
+  files['metrics.svg'] = doc(W, h, b);
+}
+
+// ai: points on the left, retrieval bar chart on the right ---------------------
+{
+  files['h-ai.svg'] = heading(ai.title);
+  const h = 300;
+  let b = card(0, 0, W, h);
+  let y = 58;
+  ai.points.forEach((p) => {
+    b += `<rect x="40" y="${y - 13}" width="6" height="6" rx="3" fill="${C.coral}"/>`;
+    const r = para(60, y - 4, p, 430, { size: 15.5, lh: 1.5 });
+    b += r.svg; y += r.h + 22;
+  });
+  const cx = 560, cw = W - cx - 40;
+  b += card(cx, 28, cw, h - 56, C.card);
+  b += text(cx + 28, 72, ai.chart.title, { size: 16, weight: 700 });
+  const barW = cw - 56;
+  ai.chart.bars.forEach((bar, i) => {
+    const by = 106 + i * 56;
+    b += text(cx + 28, by, bar.label, { size: 14, fill: C.muted });
+    b += text(cx + 28 + barW, by, `${bar.value}%`, { size: 16, weight: 800, fill: bar.win ? C.mint : C.text, anchor: 'end' });
+    b += `<rect x="${cx + 28}" y="${by + 12}" width="${barW}" height="14" rx="7" fill="${C.track}"/>`;
+    b += `<rect x="${cx + 28}" y="${by + 12}" width="${(barW * bar.value / 100).toFixed(1)}" height="14" rx="7" fill="${bar.win ? C.mint : C.muted}"/>`;
+  });
+  b += para(cx + 28, 226, ai.chart.note, barW, { size: 13, fill: C.muted }).svg;
+  files['ai.svg'] = doc(W, h, b);
+}
+
+// experience: horizontal timeline + highlights -------------------------------
+{
+  files['h-experience.svg'] = heading(experience.title);
+  const ym = (s) => { const [y, m] = s.split('-').map(Number); return y * 12 + (m - 1); };
+  const x0 = 40, x1 = W - 40, t0 = ym(experience.from), t1 = ym(experience.to);
+  const X = (s) => x0 + ((ym(s) - t0) / (t1 - t0)) * (x1 - x0);
+  const laneY = [70, 124];
+  let b = card(0, 0, W, 0); // placeholder, height patched below
+  for (let yr = 2022; yr <= 2026; yr++) {
+    const x = X(`${yr}-01`);
+    b += `<line x1="${x}" y1="36" x2="${x}" y2="190" stroke="${C.line}" stroke-dasharray="3 5"/>`;
+    b += text(x + 8, 44, String(yr), { size: 13, fill: C.muted, weight: 700 });
   }
-  const lines = profile.prompt.map((p, i) =>
-    t(36, 122 + i * 28, `${span('>>', C.purple)} ${span(p, i === 2 ? C.blue : C.text)}`, { size: 15 })).join('');
-  files['header.svg'] = svg(240,
-    `<g font-size="12" fill="${C.dim}">${rain}</g>` +
-    t(36, 78, esc(profile.name), { size: 44, weight: 700, fill: C.text }) +
-    lines +
-    t(36, 222, span('$ ', C.green), { size: 15 }) +
-    `<rect class="blink" x="54" y="208" width="9" height="17" fill="${C.green}"/>`, { top: true });
+  experience.roles.forEach((r) => {
+    const xa = X(r.start), xb = X(r.end ?? experience.now), y = laneY[r.lane];
+    const cur = r.end === null;
+    b += `<rect x="${xa + 2}" y="${y}" width="${Math.max(xb - xa - 4, 8)}" height="40" rx="12" fill="${cur ? C.coral : r.lane ? '#4a4fb3' : '#2b2e78'}"/>`;
+    const fits = width(r.org, 13, 700) < xb - xa - 20;
+    if (fits) b += text(xa + 14, y + 25, r.org, { size: 13, weight: 700, fill: cur ? C.ink : C.text });
+    else b += text(xa + 2, y + 58, r.org, { size: 12, weight: 700, fill: C.muted });
+    if (cur) b += `<circle cx="${xb + 10}" cy="${y + 20}" r="5" fill="${C.coral}"><animate attributeName="opacity" values="1;.25;1" dur="2s" repeatCount="indefinite"/></circle>`;
+  });
+  let y = 236;
+  const colW = (W - 80 - 40) / 2;
+  experience.highlights.forEach((hl, i) => {
+    const x = 40 + (i % 2) * (colW + 40);
+    if (i % 2 === 0 && i) y += 104;
+    b += text(x, y, hl.org, { size: 15, weight: 700, fill: i === 0 ? C.coral : C.text });
+    b += para(x, y + 24, hl.text, colW, { size: 13.5, fill: C.muted }).svg;
+  });
+  const h = y + 96;
+  b = b.replace(card(0, 0, W, 0), card(0, 0, W, h));
+  files['experience.svg'] = doc(W, h, b);
 }
 
-// links (two per row, 500 wide each) --------------------------------------
-links.forEach((l, i) => {
-  const w = 500, h = 76, left = i % 2 === 0;
-  const x = left ? 12 : 6, bw = w - 18;
-  files[`link-${l.label.toLowerCase()}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONT}">
-<rect width="${w}" height="${h}" fill="${C.bg}"/>
-<rect x="${x}" y="10" width="${bw}" height="56" rx="6" fill="${C.panel}" stroke="${C.border}"/>
-${t(x + 16, 34, `${span(`[${i + 1}]`, C.green)} ${span(l.label, C.text, 700)}`, { size: 15 })}
-${t(x + 16, 54, esc(l.sub), { size: 12, fill: C.muted })}
-${t(x + bw - 16, 40, '↗', { size: 16, fill: C.blue, anchor: 'end' })}
-${left ? `<line x1="0.5" y1="0" x2="0.5" y2="${h}" stroke="${C.border}"/>` : `<line x1="${w - 0.5}" y1="0" x2="${w - 0.5}" y2="${h}" stroke="${C.border}"/>`}
-</svg>\n`;
-});
-
-// section titles ---------------------------------------------------------
-const section = (n, title, meta = '') => {
-  const label = `${n}. // ${title}()`;
-  const lineStart = 40 + label.length * 13.2 + 24;
-  const metaW = meta ? meta.length * 7.5 + 20 : 0;
-  return svg(76,
-    `<rect x="18" y="14" width="${W - 36}" height="48" rx="6" fill="${C.panel}" stroke="${C.border}"/>` +
-    t(38, 45, `${span(`${n}.`, C.green, 700)} ${span('//', C.muted)} ${span(title, C.text, 700)}${span('()', C.purple, 700)}`, { size: 22 }) +
-    `<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="${C.green}"/><stop offset="1" stop-color="${C.green}" stop-opacity="0"/></linearGradient></defs>` +
-    `<rect x="${lineStart}" y="37" width="${W - 40 - lineStart - metaW}" height="2" fill="url(#g)"/>` +
-    (meta ? t(W - 38, 44, esc(meta), { size: 12, fill: C.muted, anchor: 'end' }) : ''));
-};
-files['sec-ai.svg'] = section('01', ai.title, ai.meta);
-files['sec-impact.svg'] = section('02', 'impact');
-files['sec-experience.svg'] = section('03', 'experience');
-files['sec-stack.svg'] = section('04', 'stack');
-files['sec-city.svg'] = section('05', 'contribution-city');
-
-// ai block ---------------------------------------------------------------
+// stack: chips per group -----------------------------------------------------
 {
-  const lead = wrap(ai.lead, 98);
-  let y = 30, body = '';
-  lead.forEach((l) => { body += t(38, y, esc(l), { size: 15, weight: 700 }); y += 23; });
-  y += 10;
-  const termH = 44 + ai.terminal.length * 26;
-  body += `<rect x="38" y="${y}" width="${W - 76}" height="${termH}" rx="6" fill="${C.panel}" stroke="${C.border}"/>`;
-  body += ['#ff5f56', '#ffbd2e', '#27c93f'].map((c, i) => `<circle cx="${56 + i * 18}" cy="${y + 16}" r="5" fill="${c}"/>`).join('');
-  body += t(W / 2, y + 20, 'eng-rag — zsh', { size: 12, fill: C.muted, anchor: 'middle' });
-  body += `<line x1="38" y1="${y + 30}" x2="${W - 38}" y2="${y + 30}" stroke="${C.border}"/>`;
-  let ty = y + 52;
-  ai.terminal.forEach((r) => {
-    if (r.cmd) body += t(56, ty, esc(r.cmd), { size: 13 });
-    if (r.out) body += t(56, ty, esc(r.out), { size: 13, fill: C.green });
-    if (r.note) body += t(W - 56, ty, esc(r.note), { size: 12, fill: C.muted, anchor: 'end' });
-    ty += 26;
+  files['h-stack.svg'] = heading('Tools I reach for');
+  let b = '', y = 44;
+  stack.forEach((g) => {
+    b += text(40, y + 4, g.group, { size: 14, weight: 700, fill: C.muted });
+    let x = 170;
+    g.items.forEach((it) => {
+      const cw = width(it, 13.5) + 28;
+      if (x + cw > W - 40) { x = 170; y += 40; }
+      b += `<rect x="${x}" y="${y - 19}" width="${cw}" height="30" rx="15" fill="${C.card}"/>`;
+      b += text(x + cw / 2, y + 1, it, { size: 13.5, anchor: 'middle' });
+      x += cw + 8;
+    });
+    y += 48;
   });
-  y += termH + 30;
-  ai.bullets.forEach((b) => {
-    const cont = b.startsWith('  ');
-    body += cont ? t(54, y, esc(b.trim()), { size: 13 }) : t(38, y, `${span('▸', C.green)} ${esc(b)}`, { size: 13 });
-    y += 22;
-  });
-  files['ai.svg'] = svg(y + 10, body);
+  const h = y - 4;
+  files['stack.svg'] = doc(W, h, card(0, 0, W, h) + b);
 }
 
-// impact -----------------------------------------------------------------
-files['impact-head.svg'] = svg(40, t(38, 26, `${span('$', C.green)} ${span('cat impact.log', C.text)} ${span('# measured in production', C.muted)}`, { size: 14 }));
-impact.forEach((it, i) => {
-  const desc = wrap(it.desc, 104);
-  const h = 44 + desc.length * 20 + 6;
-  let body = t(38, 28, `0x0${i + 1}`, { size: 12, fill: C.green }) + t(96, 28, esc(it.title), { size: 15, weight: 700 });
-  desc.forEach((d, j) => { body += t(96, 52 + j * 20, esc(d), { size: 13, fill: C.muted }); });
-  body += `<line x1="38" y1="${h - 2}" x2="${W - 38}" y2="${h - 2}" stroke="${C.border}" stroke-dasharray="2 4"/>`;
-  files[`impact-0${i + 1}.svg`] = svg(h, body);
-});
-
-// experience -------------------------------------------------------------
-{
-  let y = 30, body = t(38, y, `${span('$', C.green)} ${span('git log --career --oneline', C.text)}`, { size: 14 });
-  y += 36;
-  experience.forEach((e, i) => {
-    body += `<circle cx="48" cy="${y - 5}" r="5" fill="${i === 0 ? C.green : C.bg}" stroke="${C.green}" stroke-width="2"/>`;
-    if (i < experience.length - 1) body += `<line x1="48" y1="${y + 2}" x2="48" y2="${y + 52}" stroke="${C.border}" stroke-width="2"/>`;
-    body += t(68, y, esc(e.when), { size: 12, fill: C.orange });
-    body += t(178, y, `${span(e.role, C.text, 700)} ${span('@', C.muted)} ${span(e.org, C.blue, 700)}`, { size: 14 });
-    body += t(178, y + 22, esc(e.desc), { size: 12, fill: C.muted });
-    y += 58;
-  });
-  files['experience.svg'] = svg(y - 10, body);
-}
-
-// stack ------------------------------------------------------------------
-{
-  let y = 30, body = t(38, y, `${span('$', C.green)} ${span('cat stack.toml', C.text)}`, { size: 14 });
-  y += 34;
-  stack.forEach((s) => {
-    body += t(38, y, esc(s.k), { size: 13, fill: C.purple }) + t(128, y, '=', { size: 13, fill: C.muted }) + t(148, y, esc(s.v), { size: 13 });
-    y += 26;
-  });
-  files['stack.svg'] = svg(y, body);
-}
-
-// footer -----------------------------------------------------------------
-files['footer.svg'] = svg(60, t(38, 34, `${span('$', C.green)} ${span('exit', C.text)}  ${span('Connection closed.', C.muted)}`, { size: 14 }), { bottom: true });
+files['h-city.svg'] = heading('A year of commits');
+files['footer.svg'] = doc(W, 70, text(W / 2, 40, footer, { size: 14, fill: '#8a8fc7', anchor: 'middle' }));
 
 for (const [name, content] of Object.entries(files)) writeFileSync(join(out, name), content);
 
-// README -----------------------------------------------------------------
-const img = (file, alt, width = '100%') => `<img src="${file.startsWith('./') ? file : `./assets/console/${file}`}" width="${width}" align="top" alt="${esc(alt)}">`;
-const a = (href, inner) => `<a href="${href}">${inner}</a>`;
-const linkRows = [];
-for (let i = 0; i < links.length; i += 2) {
-  linkRows.push(links.slice(i, i + 2).map((l) => a(l.href, img(`link-${l.label.toLowerCase()}.svg`, `${l.label}: ${l.sub}`, '50%'))).join(''));
-}
+// README ---------------------------------------------------------------------
+const img = (file, alt, w = '100%') => `<img src="${file.startsWith('./') ? file : `./assets/console/${file}`}" width="${w}" alt="${esc(alt)}">`;
 const readme = [
   '<!-- Generated by scripts/console/render.mjs from scripts/console/content.mjs. Edit those, not this file. -->',
   '<p align="center">',
-  img('header.svg', profile.alt),
-  ...linkRows,
-  img('sec-ai.svg', 'ai engineering'),
-  img('ai.svg', `${ai.lead} ${ai.bullets.join(' ').replace(/\s+/g, ' ')}`),
-  img('sec-impact.svg', 'impact'),
-  img('impact-head.svg', 'impact log'),
-  ...impact.map((it, i) => img(`impact-0${i + 1}.svg`, `${it.title}. ${it.desc}`)),
-  img('sec-experience.svg', 'experience'),
-  img('experience.svg', experience.map((e) => `${e.when}: ${e.role} @ ${e.org}. ${e.desc}`).join(' ')),
-  img('sec-stack.svg', 'stack'),
-  img('stack.svg', stack.map((s) => `${s.k}: ${s.v}`).join('. ')),
-  img('sec-city.svg', 'contribution city'),
-  img('./profile-3d-contrib/profile-night-green.svg', 'Contribution city: one building per day of the last year'),
-  img('footer.svg', 'Connection closed.'),
+  img('hero.svg', `${profile.name}. ${profile.role} ${profile.pitch}`),
+  links.map((l) => `<a href="${l.href}">${img(`link-${l.label.toLowerCase()}.svg`, `${l.label}: ${l.sub}`, '24%')}</a>`).join(''),
+  img('h-metrics.svg', metrics.title),
+  img('metrics.svg', metrics.items.map((m) => `${m.value} ${m.label}: ${m.desc}`).join(' ')),
+  img('h-ai.svg', ai.title),
+  img('ai.svg', `${ai.points.join(' ')} ${ai.chart.title}: ${ai.chart.bars.map((b) => `${b.label} ${b.value}%`).join(', ')}. ${ai.chart.note}`),
+  img('h-experience.svg', experience.title),
+  img('experience.svg', experience.roles.map((r) => `${r.role} at ${r.org}, ${r.start} to ${r.end ?? 'now'}`).join('. ')),
+  img('h-stack.svg', 'Tools I reach for'),
+  img('stack.svg', stack.map((g) => `${g.group}: ${g.items.join(', ')}`).join('. ')),
+  img('h-city.svg', 'A year of commits'),
+  img('./profile-3d-contrib/profile-night-view.svg', 'Contribution calendar in 3D for the last year'),
+  img('footer.svg', footer),
   '</p>',
   '',
 ].join('\n');
