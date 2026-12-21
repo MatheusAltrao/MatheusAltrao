@@ -1,3 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="40" viewBox="0 0 1000 40" font-family="ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace">
-<style>.blink{animation:b 1.1s steps(1) infinite}@keyframes b{50%{opacity:0}}</style>
-<rect width="1000" height="40" fill="#0d1117"/><text x="38" y="26" font-size="14" fill="#e6edf3"><tspan fill="#3fb950">$</tspan> <tspan fill="#e6edf3">cat impact.log</tspan> <tspan fill="#8b949e"># measured in production</tspan></text><line x1="0.5" y1="0" x2="0.5" y2="40" stroke="#30363d"/><line x1="999.5" y1="0" x2="999.5" y2="40" stroke="#30363d"/></svg>
